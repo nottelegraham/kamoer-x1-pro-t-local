@@ -814,7 +814,7 @@ template:
             {%- elif is_state('input_boolean.sentinel_x1_calibrating', 'on') -%}Calibrating
             {%- elif not cal_ok -%}Needs calibration
             {%- elif pump in ['offline', 'error', 'unavailable', 'unknown'] -%}Pump {{ pump }}
-            {%- elif is_state('binary_sensor.kamoer_x1_pro_t_kamoer_pulse_fault', 'on') -%}Pump fault: pulse overran
+            {%- elif is_state('binary_sensor.kamoer_x1_pro_t_kamoer_pulse_fault', 'on') -%}Pump fault: {{ state_attr('binary_sensor.kamoer_x1_pro_t_kamoer_pulse_fault', 'reason') or 'latched' }}
             {%- elif is_state('input_boolean.sentinel_x1_ph_trip', 'on') -%}pH above alarm limit
             {%- elif is_state('input_boolean.sentinel_x1_kh_trip', 'on') -%}KH above ceiling
                         {%- elif container <= stop_ml -%}Container empty

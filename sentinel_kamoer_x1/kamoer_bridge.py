@@ -251,14 +251,32 @@ def run_pulse(cli, speed, secs, label):
             state['pump_ip'] = h
         except Exception as e:
             log('pulse error:', e)
-        if not stopped:                                   # belt and braces
-            fault.update(reason='stop not acknowledged', label=label, at=time.strftime('%Y-%m-%d %H:%M:%S'))
-            try: with_pump(lambda p: p.stop())
-            except Exception as e: log('pulse fallback stop failed:', e); state['status'] = 'offline'; push(cli); return
         info.update(speed_rpm=round(speed), started=started)
+        pl = info.get('planned_s')
+        if not stopped:                                   # belt and braces
+            # No STOP was acknowledged on the pulse's own session. A lost reply does not
+            # mean a lost STOP, so stop again on a fresh session. If that is acknowledged
+            # the motor is confirmed off, and the worst case on-time is START -> this ack.
+            fb0 = time.monotonic()
+            try: fb_ok = with_pump(lambda p: p.stop())
+            except Exception as e: log('pulse fallback stop failed:', e); fb_ok = None
+            info['stop_fallback'] = 'acked' if fb_ok else 'failed'
+            if not fb_ok or 'on_s' not in info:     # no STOP ack anywhere, or no timing to judge by
+                fault.update(reason='stop not acknowledged', label=label, at=time.strftime('%Y-%m-%d %H:%M:%S'))
+                if fb_ok is None:
+                    state['status'] = 'offline'; log('FAULT latched:', fault); push(cli); return
+            else:
+                worst = info['on_s'] + info.get('stop_ack_ms', 0) / 1000 + (time.monotonic() - fb0)
+                info['worst_on_s'] = round(worst, 3)
+                if pl and worst > pl * PULSE_OVERRUN_RATIO and worst - pl > PULSE_OVERRUN_MIN_S:
+                    fault.update(reason='pulse overran', label=label, on_s=round(worst, 3), planned_s=round(pl, 3),
+                                 ratio=round(worst / pl, 2), note='late STOP; worst case on-time',
+                                 at=time.strftime('%Y-%m-%d %H:%M:%S'))
+                else:
+                    log('late STOP: motor confirmed off by fallback, worst case', round(worst, 3), 's of', pl, 's planned - within limits, no fault')
         log('pulse', label, info)
-        on, pl = info.get('on_s'), info.get('planned_s')
-        if on and pl and on > pl * PULSE_OVERRUN_RATIO and on - pl > PULSE_OVERRUN_MIN_S:
+        on = info.get('on_s')
+        if stopped and on and pl and on > pl * PULSE_OVERRUN_RATIO and on - pl > PULSE_OVERRUN_MIN_S:
             fault.update(reason='pulse overran', label=label, on_s=on, planned_s=round(pl, 3),
                          ratio=round(on / pl, 2), at=time.strftime('%Y-%m-%d %H:%M:%S'))
         if fault: log('FAULT latched:', fault)

@@ -240,15 +240,18 @@ class Pump:
             if t0 is not None:                       # START went out: always stop
                 ts = time.monotonic()
                 # A lost STOP keeps the motor running until the retry, so retry fast
-                # (LAN round trip is ~50 ms): up to 8 tries, 0.15 s apart.
-                tries = 0
-                for _ in range(8):
+                # (LAN round trip is ~50 ms): 8 tries 0.15 s apart, then slower tries
+                # out to ~3.5 s so a 1-2 s Wi-Fi drop (seen in the logs) doesn't end
+                # the pulse with no acknowledged STOP.
+                tries = 0; ts_first = time.monotonic()
+                for i in range(14):
                     tries += 1; ts = time.monotonic()   # on-time ends at the STOP that got through
                     try:
-                        if self._ok(self._set(s, sid, key, f_dose(nx(), 0, RUN_VOLUME, speed), timeout=.15)):
+                        if self._ok(self._set(s, sid, key, f_dose(nx(), 0, RUN_VOLUME, speed), timeout=.15 if i < 8 else .4)):
                             stopped = True; break
                     except Exception:
                         pass
+                info['first_stop_s'] = round(ts_first - t0, 3)
                 info['stop_tries'] = tries
                 info['on_s'] = round(ts - t0, 3)     # START sent -> acknowledged STOP sent = motor on-time
                 info['stop_ack_ms'] = round((time.monotonic() - ts) * 1000)

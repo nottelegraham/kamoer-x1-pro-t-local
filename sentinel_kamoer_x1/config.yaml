@@ -1,5 +1,5 @@
 name: Sentinel Kamoer X1 Bridge
-version: "1.1.0"
+version: "1.1.1"
 slug: sentinel_kamoer_x1
 description: Local control of the Kamoer X1 Pro-T dosing pump. No cloud. Restarts itself if it stops working.
 url: https://github.com/nottelegraham/kamoer-x1-pro-t-local

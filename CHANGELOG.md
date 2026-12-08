@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-07 — Lost STOP replies no longer block dosing (add-on 1.1.1)
+
+### Bridge (`kamoer_bridge.py`, `kamoerx1.py`)
+- STOP retries now run about 3.5 s (8 tries 0.15 s apart, then 6 at 0.4 s) instead of
+  1.2 s. Logs showed occasional ~1 s Wi-Fi drops where all 8 fast tries went unanswered.
+- When no STOP is acknowledged on the pulse's own session, the stop sent on a new session
+  now decides it: if the pump acknowledges, the motor is confirmed off and a fault latches
+  only if the worst case on-time (START to that acknowledgement) breaks the overrun limit.
+  `sensor.*_last_pulse` gains `first_stop_s`, `stop_fallback` and `worst_on_s`.
+- No acknowledged STOP anywhere, or a pulse that errors out, still latches
+  "stop not acknowledged".
+
+### Home Assistant (`sentinel-x1/`)
+- The engine's block text shows the real fault reason; it used to say "pulse overran"
+  for every fault.
+
 ## 2026-11-17 — Home Assistant add-on
 
 ### Add-on (`sentinel_kamoer_x1/`)
