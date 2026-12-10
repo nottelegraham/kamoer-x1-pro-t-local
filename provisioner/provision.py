@@ -11,9 +11,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CREDS = json.load(open(os.path.join(HERE, 'kamoer_creds.json')))
+# The setup tool (setup/) imports this file and sets CREDS and BIND_IP itself.
+_CREDS_FILE = os.path.join(HERE, 'kamoer_creds.json')
+CREDS = json.load(open(_CREDS_FILE)) if os.path.exists(_CREDS_FILE) else {}
 PUMP_AP_IP = '192.168.4.1'
 COAP_PORT = 5683
+BIND_IP = ''    # this computer's address on the pump's hotspot, if it has several networks
 
 # ---------- minimal CoAP GET with JSON payload (no session) ----------
 def _payload_of(data):
@@ -33,7 +36,7 @@ def _payload_of(data):
     return None
 
 def coap_get(path, obj, timeout=8):
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind(('', 0))
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.bind((BIND_IP, 0))
     token = os.urandom(2)
     pkt = bytes([0x42, 0x01]) + os.urandom(2) + token      # ver1 CON, GET, TKL2
     prev = 0
@@ -154,6 +157,8 @@ class H(BaseHTTPRequestHandler):
             self._send(200, json.dumps({'ok': False, 'error': str(e)}))
 
 if __name__ == '__main__':
+    if not CREDS:
+        sys.exit('Put kamoer_creds.json next to provision.py first.')
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8777
     print(f'Provisioner UI: http://127.0.0.1:{port}  (join the pump KAMOER_ hotspot first)')
     ThreadingHTTPServer(('127.0.0.1', port), H).serve_forever()

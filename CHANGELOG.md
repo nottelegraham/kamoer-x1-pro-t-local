@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-10 — Sentinel X1 Setup (Mac setup wizard)
+
+### Setup tool (`setup/`)
+- New one-time wizard that gets a pump onto Wi-Fi and captures its device secret and LAN
+  prefix, using the owner's own computer as the hotspot (Mac Internet Sharing; Windows
+  Mobile Hotspot support included). Runs in the browser, five screens, and undoes its
+  network changes when done. Not yet tested on a real pump.
+- `Start Sentinel X1 Setup.command` (double-click launcher) and `HOW TO RUN.txt` at the top level.
+
+### Provisioner (`provisioner/provision.py`)
+- Can be imported by the setup tool: `kamoer_creds.json` is now optional at import, and
+  `BIND_IP` picks which network the CoAP request goes out on. Running it directly still
+  requires `kamoer_creds.json`.
+
 ## 2026-12-07 — Lost STOP replies no longer block dosing (add-on 1.1.1)
 
 ### Bridge (`kamoer_bridge.py`, `kamoerx1.py`)

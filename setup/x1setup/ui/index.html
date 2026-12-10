@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sentinel X1 Setup</title>
+<style>
+  :root{
+    --ink:#13233A; --muted:#56657C; --line:#E6EBF2; --soft:#F6F8FC; --bg:#F4F7FB;
+    --blue:#1F6FEB; --teal:#0E9FB3; --green:#1D9A6C; --amber:#B8860B; --red:#D0453A;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.5 -apple-system,"Segoe UI",system-ui,sans-serif}
+  .wrap{max-width:560px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  header img{width:34px;height:34px}
+  header h1{font-size:19px;margin:0}
+  header .sub{color:var(--muted);font-size:13px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;
+        box-shadow:0 1px 2px rgba(19,35,58,.05),0 6px 18px rgba(19,35,58,.04);
+        padding:22px}
+  .steps{display:flex;gap:6px;margin-bottom:18px}
+  .steps i{flex:1;height:4px;border-radius:3px;background:var(--line)}
+  .steps i.done{background:var(--blue)}
+  .steps i.now{background:var(--teal)}
+  h2{font-size:17px;margin:0 0 6px}
+  p{margin:0 0 12px}
+  .muted{color:var(--muted);font-size:14px}
+  .big{font-size:40px;font-weight:700;letter-spacing:.04em;text-align:center;
+       margin:18px 0;color:var(--blue)}
+  ul.check{list-style:none;margin:0 0 16px;padding:0}
+  ul.check li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;
+              border-bottom:1px solid var(--soft);font-size:14px}
+  ul.check li:last-child{border-bottom:none}
+  .dot{flex:none;width:18px;height:18px;border-radius:50%;margin-top:1px;
+       display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700}
+  .dot.ok{background:var(--green)}.dot.warn{background:var(--amber)}.dot.fail{background:var(--red)}
+  button{font:inherit;cursor:pointer;border:none;border-radius:12px;padding:13px 18px;
+         font-weight:650;font-size:15px}
+  button.primary{background:var(--blue);color:#fff;width:100%}
+  button.primary:disabled{background:#AFC6ED;cursor:not-allowed}
+  button.ghost{background:var(--soft);color:var(--ink)}
+  button.link{background:none;color:var(--blue);padding:6px 0;font-weight:600}
+  .row{display:flex;gap:10px;margin-top:14px}
+  .row button{flex:1}
+  label{display:block;font-size:13px;color:var(--muted);margin:14px 0 4px;font-weight:600}
+  input{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);
+        background:var(--soft);font:inherit;font-size:15px;color:var(--ink)}
+  .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line);
+        border-top-color:var(--blue);border-radius:50%;animation:spin 0.8s linear infinite;
+        vertical-align:-3px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .busy{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:14px;margin:10px 0}
+  .err{background:#FCEEEC;border:1px solid #F3C9C3;color:#9A2E25;border-radius:12px;
+       padding:12px 14px;font-size:14px;margin:14px 0}
+  pre{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px;
+      font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre-wrap}
+  .ok-icon{text-align:center;font-size:48px;margin:6px 0 14px}
+  .instr{background:var(--soft);border:1px solid var(--line);border-radius:12px;
+         padding:14px;font-size:14px;margin:12px 0}
+  .instr ol{margin:4px 0 0;padding-left:20px}
+  .instr li{margin:4px 0}
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.svg" alt="">
+    <div>
+      <h1>Sentinel X1 Setup</h1>
+      <div class="sub">One time only. Takes about ten minutes.</div>
+    </div>
+  </header>
+  <div class="steps" id="steps"></div>
+  <div class="card" id="card"></div>
+  <footer id="foot"></footer>
+</div>
+<script>
+const SEQ = ['check','hotspot','pump','capture','wifi','done'];
+let state = null, posting = false;
+
+function el(tag, attrs, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})){
+    if (k === 'text') n.textContent = v;
+    else if (k === 'html') n.innerHTML = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid) n.appendChild(kid);
+  return n;
+}
+
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r;
+}
+
+async function poll(){
+  try {
+    const r = await api('api/state');
+    state = await r.json();
+    render();
+  } catch (e) { /* page likely closing; try again shortly */ }
+  setTimeout(poll, 1200);
+}
+
+async function act(name, data){
+  if (posting) return;
+  posting = true;
+  try {
+    const r = await api('api/action/' + name, {
+      method: 'POST',
+      headers: {'content-type':'application/json', 'X-Sentinel':'1'},
+      body: JSON.stringify(data||{}),
+    });
+    state = await r.json();
+    render();
+  } finally { posting = false; }
+}
+
+function steps(){
+  const bar = document.getElementById('steps');
+  bar.innerHTML = '';
+  const at = SEQ.indexOf(state.step);
+  SEQ.slice(0, 5).forEach((s, i) => {
+    bar.appendChild(el('i', {class: i < at ? 'done' : (i === at ? 'now' : '')}));
+  });
+}
+
+function checklist(items){
+  const ul = el('ul', {class:'check'});
+  for (const [level, text] of items){
+    const mark = level === 'ok' ? '✓' : (level === 'warn' ? '!' : '×');
+    ul.appendChild(el('li', {}, el('span', {class:'dot ' + level, text: mark}), el('span', {text})));
+  }
+  return ul;
+}
+
+function busyLine(text){
+  return el('div', {class:'busy'}, el('span', {class:'spin'}), el('span', {text: text || 'Working…'}));
+}
+
+function errBox(){
+  return state.error ? el('div', {class:'err', text: state.error}) : null;
+}
+
+function add(c, node){
+  if (node) c.appendChild(node);
+  return node;
+}
+
+const SCREENS = {
+
+check(c){
+  c.appendChild(el('h2', {text:'1. Check this computer'}));
+  c.appendChild(el('p', {class:'muted', text: state.os === 'mac'
+    ? 'This Mac needs wired internet: Ethernet, a USB-C adapter, or an iPhone over USB.'
+    : 'This PC needs Wi-Fi or a wired connection, and a Wi-Fi adapter that can run Mobile Hotspot.'}));
+  if (state.info.items) c.appendChild(checklist(state.info.items));
+  add(c, errBox());
+  if (state.busy) { c.appendChild(busyLine(state.busy)); return; }
+  if (!state.info.items){
+    c.appendChild(el('button', {class:'primary', text:'Check now', onclick: () => act('check')}));
+    return;
+  }
+  if (state.can_resume){
+    c.appendChild(el('button', {class:'link', text:'Already captured a pump? Continue to Wi-Fi setup →',
+      onclick: () => act('resume')}));
+  }
+  const row = el('div', {class:'row'});
+  if (!state.info.ready){
+    row.appendChild(el('button', {class:'ghost', text:'Check again', onclick: () => act('check')}));
+  } else {
+    row.appendChild(el('button', {class:'primary', text:'Continue', onclick: () => act('start')}));
+  }
+  c.appendChild(row);
+},
+
+hotspot(c){
+  c.appendChild(el('h2', {text:'2. Start the hotspot'}));
+  if (state.os === 'mac'){
+    c.appendChild(el('div', {class:'instr'}, el('ol', {},
+      el('li', {text:'Open System Settings → General → Sharing.'}),
+      el('li', {text:'Turn on Internet Sharing, sharing your wired connection to Wi-Fi.'}),
+      el('li', {text:'Click Wi-Fi Options and set the channel to 1, 6, or 11.'}),
+      el('li', {text:'Give it a name and password, then turn Internet Sharing on.'}),
+    )));
+    c.appendChild(busyLine(state.busy || 'Waiting for the shared network to appear…'));
+  } else {
+    c.appendChild(el('p', {text:'This computer is turning on its Mobile Hotspot.'}));
+    if (state.info.ssid){
+      c.appendChild(el('div', {class:'instr'},
+        el('div', {}, el('b', {text:'Network: '}), el('span', {text: state.info.ssid})),
+        el('div', {}, el('b', {text:'Password: '}), el('span', {text: state.info.password})),
+      ));
+    }
+    c.appendChild(busyLine(state.busy));
+  }
+  add(c, errBox());
+},
+
+pump(c){
+  c.appendChild(el('h2', {text:'3. Put the pump on the hotspot'}));
+  c.appendChild(el('div', {class:'instr'}, el('ol', {},
+    el('li', {text:'Press and hold the pump’s button until its light flashes fast (setup mode).'}),
+    el('li', {text:'Open the Kamoer app and connect the pump to the hotspot above.'}),
+    el('li', {text:'If the app says "binding failed", that is expected — ignore it.'}),
+  )));
+  c.appendChild(busyLine(state.busy || 'Waiting for the pump to join…'));
+  add(c, errBox());
+},
+
+capture(c){
+  c.appendChild(el('h2', {text:'4. Capture the device secret'}));
+  c.appendChild(el('p', {class:'muted',
+    text:'When ready, unplug the pump’s power, wait a few seconds, then plug it back in.'}));
+  add(c, errBox());
+  if (!state.busy && !state.info.status){
+    c.appendChild(el('button', {class:'primary', text:'Start listening', onclick: () => act('capture')}));
+    return;
+  }
+  const label = {reading:'Pump connected — reading its startup message…',
+                 connected:'Pump connected…',
+                 rejected:'The pump refused the connection…'}[state.info.status]
+                 || 'Waiting for the pump to power up…';
+  c.appendChild(busyLine(label));
+  if (state.info.backup){
+    c.appendChild(el('p', {class:'muted',
+      text:'Still waiting — trying a second method in the background. If you unplugged the pump already, try once more.'}));
+  }
+},
+
+wifi(c){
+  c.appendChild(el('h2', {text:'5. Move the pump to your home Wi-Fi'}));
+  if (state.info.captured){
+    c.appendChild(el('p', {text:'Captured. Now put the pump back in setup mode once more.'}));
+  }
+  c.appendChild(el('div', {class:'instr'}, el('ol', {},
+    el('li', {text:'Press and hold the pump’s button again until it flashes fast.'}),
+    el('li', {text: state.os === 'mac'
+      ? 'Open the Wi-Fi menu and join the pump’s KAMOER_ network yourself.'
+      : 'This computer will join the pump’s KAMOER_ network on its own.'}),
+  )));
+  add(c, errBox());
+  if (state.busy){ c.appendChild(busyLine(state.busy)); return; }
+  if (state.info.not_found){
+    c.appendChild(el('label', {text:'Pump’s address (from your router), if you know it'}));
+    const ip = el('input', {id:'ipf', placeholder:'192.168.1.40'});
+    c.appendChild(ip);
+    const retry = el('button', {class:'ghost', text:'Look again',
+      onclick: () => act('find', {ip: document.getElementById('ipf').value})});
+    c.appendChild(el('div', {class:'row'}, retry));
+    return;
+  }
+  c.appendChild(el('label', {text:'Home Wi-Fi name'}));
+  const ssid = el('input', {id:'ssid', value: state.info.home_ssid || '', autocapitalize:'off', autocorrect:'off'});
+  c.appendChild(ssid);
+  c.appendChild(el('label', {text:'Home Wi-Fi password'}));
+  const pw = el('input', {id:'pw', type:'text', autocapitalize:'off', autocorrect:'off'});
+  c.appendChild(pw);
+  const send = el('button', {class:'primary', text:'Send to pump',
+    onclick: () => act('wifi', {ssid: ssid.value, password: pw.value})});
+  c.appendChild(el('div', {class:'row'}, send));
+},
+
+done(c){
+  c.appendChild(el('div', {class:'ok-icon', text:'✅'}));
+  c.appendChild(el('h2', {text:'All set'}));
+  c.appendChild(el('p', {text:'Reserve this address for the pump in your router’s DHCP settings, '
+    + 'so it never changes: ' + (state.pump.pump_host || '')}));
+  c.appendChild(el('p', {class:'muted', text:'File saved to: ' + state.file}));
+  const show = el('button', {class:'ghost', text:'Show the file', onclick: () => act('open-folder')});
+  c.appendChild(el('div', {class:'row'}, show));
+  c.appendChild(el('label', {text:'Paste this into the add-on’s Configuration tab, in YAML mode'}));
+  const pre = el('pre', {id:'yaml', text:'loading…'});
+  c.appendChild(pre);
+  fetch('api/file').then(r => r.text()).then(t => { pre.textContent = t; });
+  c.appendChild(el('button', {class:'link', text:'Copy to clipboard',
+    onclick: () => navigator.clipboard.writeText(pre.textContent)}));
+  c.appendChild(el('button', {class:'link', text:'Set up a different pump', onclick: () => act('restart')}));
+},
+
+};
+
+function render(){
+  if (!state) return;
+  steps();
+  const card = document.getElementById('card');
+  card.innerHTML = '';
+  (SCREENS[state.step] || SCREENS.check)(card);
+  document.getElementById('foot').textContent =
+    'Sentinel X1 Setup never sends your pump’s secret anywhere.';
+}
+
+poll();
+</script>
+</body>
+</html>

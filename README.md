@@ -18,8 +18,9 @@ your device's own key.
 
 ## Quick start
 1. Get your pump on 2.4 GHz WiFi (manufacturer app once, or `provisioner/`).
-2. Obtain your pump's **device secret** — see `docs/METHOD_AND_REFERENCE.md`,
-   Section 6. (The pump doesn't hand it out; the doc explains how.)
+2. Obtain your pump's **device secret** — easiest with the Sentinel X1 Setup
+   wizard in `setup/` (see `HOW TO RUN.txt`), or by hand per
+   `docs/METHOD_AND_REFERENCE.md`, Section 6.
 3. `cp kamoer_creds.example.json kamoer_creds.json` and fill it in.
 4. `cp config.example.yaml config.yaml` and fill in MQTT + pump.
 5. Test:  `python3 kamoerx1.py --host <pump-ip> auth`  ->  `LAN auth OK`
@@ -43,6 +44,7 @@ card in `homeassistant/dashboard-card.yaml` and the schedules in
 | `install.sh` | OS-aware installer for running the bridge on a Mac/Linux box |
 | `scripts/sync-addon.sh` | Copies the bridge files into the add-on after you change them |
 | `provisioner/provision.py` | App-free WiFi setup (local web UI + CoAP) |
+| `setup/` | Sentinel X1 Setup — wizard that puts the pump on Wi-Fi and captures its device secret (start with `Start Sentinel X1 Setup.command` on a Mac; see `HOW TO RUN.txt`) |
 | `homeassistant/` | Lovelace card + scheduler package |
 | `docs/METHOD_AND_REFERENCE.md` | Full method, protocol, and how to find the device secret |
 

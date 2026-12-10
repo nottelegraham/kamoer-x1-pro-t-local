@@ -1,0 +1,33 @@
+Sentinel X1 Setup — how to run this on your Mac
+=================================================
+
+This hasn't been tested on a real pump yet. If anything looks wrong on
+screen, stop and say what step you're on and what it says.
+
+What you need:
+  - A Mac
+  - An Ethernet cable for internet (a USB-C-to-Ethernet adapter or an
+    iPhone plugged in by USB also works) -- a Mac can't share Wi-Fi to
+    Wi-Fi
+  - Python 3 -- macOS usually already has it; check in Terminal with
+    "python3 --version". If that fails, install it from
+    https://www.python.org/downloads/macos/
+
+Steps:
+  1. Unzip this file if you haven't already (double-click it in Finder).
+  2. Plug in your Ethernet cable (or adapter / iPhone).
+  3. Double-click "Start Sentinel X1 Setup.command" in this folder.
+     - The first time, macOS may say it can't verify the app: right-click
+       (or Control-click) the file instead, choose "Open", then click
+       "Open" again in the dialog that appears.
+     - A Terminal window opens and asks for your Mac password -- the
+       tool needs it to turn networking features on and off, and it
+       undoes everything when it's done.
+  4. Your browser opens on its own. Follow the five screens.
+
+If double-clicking doesn't work, open Terminal yourself, then run:
+  cd <this folder>/setup
+  pip3 install -r requirements.txt
+  sudo python3 sentinel_x1_setup.py
+
+More detail: see setup/README.md in this folder.
