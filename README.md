@@ -44,7 +44,7 @@ card in `homeassistant/dashboard-card.yaml` and the schedules in
 | `install.sh` | OS-aware installer for running the bridge on a Mac/Linux box |
 | `scripts/sync-addon.sh` | Copies the bridge files into the add-on after you change them |
 | `provisioner/provision.py` | App-free WiFi setup (local web UI + CoAP) |
-| `setup/` | Sentinel X1 Setup — wizard that puts the pump on Wi-Fi and captures its device secret (start with `Start Sentinel X1 Setup.command` on a Mac; see `HOW TO RUN.txt`) |
+| `setup/` | Sentinel X1 Setup — wizard that puts the pump on Wi-Fi and captures its device secret (double-click `Start Sentinel X1 Setup.command` on a Mac or `Start Sentinel X1 Setup.bat` on Windows; see `HOW TO RUN.txt`) |
 | `homeassistant/` | Lovelace card + scheduler package |
 | `docs/METHOD_AND_REFERENCE.md` | Full method, protocol, and how to find the device secret |
 

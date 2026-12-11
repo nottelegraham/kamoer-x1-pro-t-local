@@ -8,6 +8,9 @@
   Mobile Hotspot support included). Runs in the browser, five screens, and undoes its
   network changes when done. Not yet tested on a real pump.
 - `Start Sentinel X1 Setup.command` (double-click launcher) and `HOW TO RUN.txt` at the top level.
+- `Start Sentinel X1 Setup.bat`: double-click starter for Windows (asks for administrator
+  rights, installs requirements, runs the tool). Windows steps added to `HOW TO RUN.txt` and
+  `setup/README.md`; on Windows the hotspot can share Wi-Fi, so no network cable is needed.
 
 ### Provisioner (`provisioner/provision.py`)
 - Can be imported by the setup tool: `kamoer_creds.json` is now optional at import, and

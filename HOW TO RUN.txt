@@ -1,8 +1,14 @@
-Sentinel X1 Setup — how to run this on your Mac
-=================================================
+Sentinel X1 Setup — how to run this
+=====================================
 
 This hasn't been tested on a real pump yet. If anything looks wrong on
 screen, stop and say what step you're on and what it says.
+
+Pick your computer: Mac or Windows.
+
+
+MAC
+---
 
 What you need:
   - A Mac
@@ -29,5 +35,35 @@ If double-clicking doesn't work, open Terminal yourself, then run:
   cd <this folder>/setup
   pip3 install -r requirements.txt
   sudo python3 sentinel_x1_setup.py
+
+
+WINDOWS
+-------
+
+What you need:
+  - A Windows 10 or 11 PC with Wi-Fi. No network cable needed --
+    Windows can share its Wi-Fi as a hotspot.
+  - Python 3 from https://www.python.org/downloads/windows/
+    On the first installer screen, tick "Add python.exe to PATH",
+    then click "Install Now".
+
+Steps:
+  1. Unzip this folder (right-click the zip, choose "Extract All"), or
+     clone the repo if you use Git.
+  2. Double-click "Start Sentinel X1 Setup.bat" in this folder.
+     - If Windows says "Windows protected your PC", click "More info",
+       then "Run anyway".
+     - Click "Yes" when Windows asks to allow changes. The tool needs
+       this to turn the hotspot on and off and change the hosts file
+       and firewall, and it undoes everything when it's done.
+  3. A black window installs what the tool needs (the first time takes
+     a minute). Keep it open until you're done.
+  4. Your browser opens on its own. Follow the five screens.
+
+If double-clicking doesn't work: click Start, type "cmd", right-click
+Command Prompt and choose "Run as administrator", then run:
+  cd <this folder>\setup
+  py -3 -m pip install -r requirements.txt
+  py -3 sentinel_x1_setup.py
 
 More detail: see setup/README.md in this folder.
